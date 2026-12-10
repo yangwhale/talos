@@ -523,3 +523,6 @@ L6 = L4a + 「关掉 all-reduce-scatter 融合」（去掉对齐用的 collectiv
 - 前向专家权重 all-gather 提前（`f66de656`，`moe_pregather_at_layer_start`，层开头先收专家权重并用 optimization_barrier 绑在层输入上；CPU 逐位）：编出来调度器仍把 all-gather 放在使用前约 60 条指令处，等待只是挪位置；而且权重在分区器层面变成复制，专家梯度从 reduce-scatter 变成整份 all-reduce（`bf16[512,2560,1280]`），峰值 81.46 → 86.80 GiB。不采纳。
 - SparseCore all-gather 延迟估计倍数 1.0、并发 SparseCore 卸载开关：前向专家 all-gather 的位置一字不变（其中一格 HLO 与 `n5b6` 完全相同）。
 - 要真正提前，得在扫描里手动携带下一层已收集的权重（显存约 +5 GB），梯度侧配自定义反向保住 reduce-scatter，留作下一步。
+| `n6b6` | `n6b7` 的 4096 × 6 | 6.716 s | 14.88% | 14.62% | 对照（6 行） |
+
+- 保存 GDN 内核的块状态、省掉重算里的第二遍前向（`485ed3c9`：custom 重算的 `gdn_states` 字段映射到内核残差的 tag，`remat_policy=custom gdn_states=device`）：4096 × 6 离线编译超显存（临时量 96 GiB 以上），没成；5 行以下省下的重算抵不过少的 token，未试。
