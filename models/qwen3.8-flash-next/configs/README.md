@@ -7,7 +7,7 @@
 | [`baseline.args`](baseline.args) | 起点：实现原样，只给形状与数据（作业 `qw38-b0`） |
 | [`best.args`](best.args) | 推荐配置的 MaxText 覆盖（逐位或已过轻检查的项） |
 | [`best.libtpu`](best.libtpu) | 推荐配置的 libtpu 环境（只有频率档一项） |
-| [`best-4096.args`](best-4096.args) | 新口径（序列 4096）推荐配置：单分片 + P12–P15 + 词表切块，每 device 4 行（32 片对照里 4 行能放下；64 片 4096 × 6 / × 7 离线编过、待上卡），代码 `02e25487` 及以后 |
+| [`best-4096.args`](best-4096.args) | 新口径（序列 4096）推荐配置：单分片 + P12–P15 + 词表切块，每 device 4 行；64 片可放到 6 行（`per_device_batch_size=6`，有效 MFU 10.40%，4096 × 7 编不过），代码 `02e25487` 及以后 |
 | （libtpu） | 新口径用开关组 L3（13 项），逐项说法与取值见 [log 第 6 批](../log.md)；开关原文不随公开版发布 |
 | [`memory.args`](memory.args) | 省显存的附加项（不改速度或略慢），显存紧时叠在 `best.args` 上 |
 

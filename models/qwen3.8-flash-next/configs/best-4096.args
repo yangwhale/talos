@@ -1,5 +1,5 @@
 model_name=qwen3.8-flash-next
-per_device_batch_size=4
+per_device_batch_size=6
 max_target_length=4096
 steps=20
 dataset_type=grain
