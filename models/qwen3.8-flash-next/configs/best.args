@@ -1,0 +1,16 @@
+model_name=qwen3.8-flash-next
+per_device_batch_size=1
+max_target_length=8192
+steps=20
+dataset_type=grain
+grain_file_type=parquet
+grain_train_files=<数据目录>/*.parquet
+tokenizer_type=huggingface
+tokenizer_path=<Qwen3.8-Flash-Next 分词器目录>
+grain_worker_count=1
+enable_data_shuffling=false
+enable_checkpointing=false
+ple_routed_lookup=true
+ple_peel_first_cycle=true
+moe_gate_up_3d=true
+moe_fsdp_on_experts=true

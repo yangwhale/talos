@@ -1,0 +1,90 @@
+[talos](../../README.md) ｜ Qwen3.8-Flash-Next 冻结 PLE 预训练 · v7x 64 片
+
+# Qwen3.8-Flash-Next 冻结 PLE 预训练 · v7x 64 片 · 看板
+
+对象：基于上游 MaxText 的 Qwen3.8-Flash-Next 冻结 PLE 预训练实现（上游 main 之上一个提交，下文「实现原样」），跑在 v7x 64 片（4x4x4，128 个 JAX device）上。我们的修改在 yangwhale/maxtext 分支 [`qwen38-flash-next-ple`](https://github.com/yangwhale/maxtext/tree/qwen38-flash-next-ple)（保留实现原样的提交与作者署名，我们的补丁叠在上面）。
+
+数字都能在 [REPORT.md](REPORT.md)、[LEDGER.md](LEDGER.md)、[log.md](log.md) 里找到。
+
+## 口径
+
+- **形状**：第 1–3 批（旧口径）每 device 每步 1 行 × 8192 token，全局每步 128 行（约 1.05M token）；第 4 批起（新口径）序列 4096、每 device 行数按显存往上加（见 [log 的口径切换](log.md#2026-12-10-0310-起口径切换序列-4096每-device-批量按显存往上加)）。梯度累积 1，FSDP 128。
+- **数据**：公开的 FineWeb-Edu 样本（parquet），MaxText grain 在线分词（Qwen3.8 分词器）、打包；非填充 token 约 97%。**随机初始化**，不加载 HF 权重（性能与训练机制验证；冻结语义用表逐位不变核对）。
+- **步时**：20 步，第 5–15 步中位数；作业之间不混用窗口。
+- **MFU（MaxText 口径）** = MaxText 打印的每 device TFLOP/s ÷ 1155（v7x 每 device BF16 峰值，见仓库 [MFU 口径](../../docs/methodology/mfu.md)）。MaxText 的公式按每 device 每步 386.91 TFLOP 计（含 MTP 层；注意力占 5.16%）。
+- **有效 MFU** ≈ MaxText 口径 × 非填充比例 0.970（推导：分子里线性部分占 94.8%，按非填充 token 缩；注意力项按整行因果算、未按文档内因果重算，差别在 0.2 个百分点以内，推断）。
+- **显存**：离线编译（CPU 上为 tpu7x-128 编）报的峰值，每 device，上限 94.74 GiB。
+- **数值类别**：逐位 / 改求和顺序 / 改舍入 / 修 bug。判法：同一配置重跑损失逐位相同；只换编译排布的格之间 20 步主损失最大差 3e-4 到 3e-3，作为尺子。
+
+## 现状
+
+**旧口径（每 device 1 × 8192 token）：8.938 → 6.817 s / 步（−23.7%），MFU（MaxText 口径）3.75% → 4.91%，有效 MFU 3.63% → 4.76%，离线峰值 87.08 → 58.69 GiB。** 新口径（序列 4096、每 device 多行，第 4 批起）的离线编译已完成（每 device 最多 5 行），但切换以后可抢占队列一直放不下 64 片（也试了 32 片）的作业，截至本批新口径还没有上卡读数（见 [log 第 4 批](log.md)）。目标有效 MFU 25%，差距账在 [REPORT 第 4 节](REPORT.md#4-瓶颈在哪推荐配置的-profile)。
+
+| 口径 | 配置 | 作业 | 步时 | MFU（MaxText） | 有效 MFU | tokens/s/chip | 离线峰值 |
+|---|---|---|---|---|---|---|---|
+| 8192 × 1 | 实现原样 | `qw38-b0` | 8.938 s | 3.75% | 3.63% | 1833 | 87.08 GiB |
+| 8192 × 1 | 推荐配置（`qw38-g4d`，6.878 s，逐位于 `qw38-g4`）再加 reduce-scatter 两个开关 | `qw38-g4rs` | **6.817 s** | **4.91%** | **4.76%** | 2403 | 58.69 GiB |
+| 4096 × 2 / × 4 / × 5（64 片） | 实现原样 / 当前配置 / 当前配置 + 切块 | 离线编好，未排上卡 | — | — | — | — | 81.42 / 84.59 / 88.35 GiB |
+| 4096 × 2（**32 片**对照） | 当前配置 + Gated Residual 改写 | `qw38-s32`/`s6b2` | 10.940 s | 3.04% | 2.93% | 1498 | 78.66 GiB（tpu7x-64） |
+
+## 正确性结论
+
+- **能跑**：实现原样在 64 片上第一次就跑通，20 步损失 13.81 → 11.31，无 NaN、无 OOM。
+- **冻结的 PLE 实现原样没冻住**：实现用查表时 `stop_gradient` 冻结，表仍被 AdamW 权重衰减每步改动，优化器还为它建了两份全零动量。P1 改用 `UntrainableParam`、bf16 存储后，表逐位不变（CPU 上用检查点对比；卡上 32 片作业 `qw38-s32` 用第 0 步前 / 第 19 步后的指纹核对，首尾完全相同），每 device 显存 −3.72 GiB。
+- **打包时 PLE 的 n-gram 跨文档**：Qwen3.8 分词器给文档补的 eos（248046）不是 PLE 重置用的 248044；P2 按段起点重置，与 HF 的 `seq_idx` 同义（[案例 01](cases/01-packing-consistency.md)）。
+- **与 HF 对拍**：上游自带、在实现作者环境里被跳过的 HF `qwen4_exp` 对拍测试，98 项全过。
+- **没补齐的**：QSA 索引器没有训练信号（梯度恒零）、`mfu_peak_tflops_per_device` 不是配置项等，清单在 [REPORT 1.6](REPORT.md#16-缺口清单建议给实现作者)。
+
+## 推荐配置
+
+[`configs/best.args`](configs/best.args) + [`configs/best.libtpu`](configs/best.libtpu)，代码 yangwhale/maxtext `qwen38-flash-next-ple` `956c2008` 及以后。
+
+| 开关 | 作用 | 数值 |
+|---|---|---|
+| P1 `ple_freeze_table`（默认开）、P2（总是开） | 正确性 | 修 bug |
+| `ple_routed_lookup=true` | PLE 表按行号路由查表 | 查表逐位 |
+| `ple_peel_first_cycle=true` | PLE 所在循环移出扫描（不慢、省显存） | 改求和顺序 |
+| `moe_gate_up_3d=true` | 专家 gate_up 存 3D | 逐位（CPU） |
+| `moe_fsdp_on_experts=true` | 专家权重沿专家维 FSDP | 逐位（CPU） |
+| TensorCore 最高频率档（libtpu） | | 逐位 |
+| GDN `gdn_matmul_precision=high`（可选） | 分块矩阵乘 3 遍 bf16，−2.9% | 改舍入，过第一道轻检查 |
+| SparseCore reduce-scatter 两个 libtpu 开关（可选） | −0.9% | 改求和顺序 |
+
+显存紧时再叠 [`configs/memory.args`](configs/memory.args)。HF 检查点转换目前产出 4D 的 gate_up；开 `moe_gate_up_3d` 加载 HF 权重时要多一步 reshape（未做）。
+
+## 最重要的优化点
+
+| # | 改了什么 | 收益（单项，对同批基线） | 数值 | 台账 |
+|---|---|---|---|---|
+| 1 | PLE 查表按行号路由（替换「每 device 查全局批 + reduce-scatter 5.4 GB」） | −14.4% | 查表逐位 | A1，[案例 02](cases/02-ple-lookup.md) |
+| 2 | 专家 gate_up 存 3D（去掉每次使用的整份重排） | −5.7% | 逐位 | A3，[案例 05](cases/05-expert-weight-layout.md) |
+| 3 | TensorCore 最高频率档 | −3.8% | 逐位 | A5 |
+| 4 | GDN 分块矩阵乘 `high` 精度 | −2.9% | 改舍入，过第一道轻检查 | A6 |
+| 5 | 专家权重沿专家维 FSDP | 步时 −0.3%，显存 −18 GiB | 逐位 | A4，[案例 05](cases/05-expert-weight-layout.md) |
+
+## 当前瓶颈与下一步
+
+按 `qw38-g4` 的 profile（8192 × 1，7.1 s / 步）：GDN 约 1.7 s、路由专家约 2.0 s（gmm 核本身约 0.5 s）、等专家梯度 reduce-scatter 约 1.1 s、等专家权重 all-gather 约 0.7 s、Gated Residual 约 0.9 s、QSA 约 0.7 s；这一形状的纯计算下限约 0.33 s（峰值），有效 MFU 25% 要约 1.33 s。下一步按收益排：
+
+1. **加大每 device 的 token 数**（新口径，已离线编好 4096 × 4 / × 5），摊薄约 3.8 s / 步与 token 数无关的开销；
+2. **在 64 片上量已写好的开关**：Gated Residual 改写（`hc_fused`，32 片上 −3.6%，[案例 06](cases/06-gated-residual-fused.md)）、层扫描展开（`scan_cycle_unroll=2`，让 reduce-scatter 跨循环重叠）；GDN Pallas 核（[案例 07](cases/07-gdn-pallas.md)）在 32 片上慢 12%，要先改核（一步多块、降求逆精度）再测；
+3. **专家并行换派发路径**（按 token 在专家环上 all-gather / reduce-scatter），从根上去掉专家权重的收集与梯度归约；
+4. QSA 索引器的 gather、512 个窄专家的 gmm 效率。
+
+## 最近更新
+
+- 第 5 批：64 片排不上卡，改 32 片三格对照：Gated Residual 改写 −3.6%；GDN Pallas 核能跑、数值对但慢 12%；卡上核对冻结（PLE 表首尾指纹相同）
+- 第 4 批（12-10 03:10 起）：口径换成序列 4096、每 device 多行；离线编译确定每 device 最多 5 行；新开关 `hc_fused`、`gdn_kernel=pallas`、`scan_cycle_unroll` 离线编过（[log](log.md)）
+- 第 3 批：专家 gate_up 存 3D −5.7%，专家权重沿专家维 FSDP 显存 −18 GiB，频率档 −3.8%（逐位），GDN `high` −2.9%
+- 第 2 批：第一份 profile；专家权重在 shard_map 内收省 8.6 GiB 但慢 10%；专家并行 +44%；PLE 循环移出扫描持平
+- 第 1 批：64 片跑通，起点 8.938 s；PLE 路由查表 −14.4%
+
+## 目录
+
+- [REPORT.md](REPORT.md)：正确性结论、补丁与缺口清单、站表、没成的
+- [LEDGER.md](LEDGER.md)：逐项台账
+- [log.md](log.md)：逐批记录（读数、profile、解读）
+- [RECIPE.md](RECIPE.md)：复现（镜像、数据、离线编译、上卡、profile、冻结核对）
+- [cases/](cases/README.md)：案例（打包一致性、PLE 查表、专家梯度、专家权重排布、Gated Residual 改写、GDN Pallas 核）
+- [configs/](configs/README.md)：起点与推荐配置
+- [results/](results/)：冻结核对的原始输出

@@ -1,0 +1,4 @@
+# 显存紧时叠加（离线峰值，基于 best.args 之前的格测得）
+num_vocab_tiling=4          # 主损失按词表切块：−4.0 GiB，+1.0% 步时
+mtp_vocab_tiling=true       # MTP 损失也切块（要 num_vocab_tiling>1）：再 −3.8 GiB
+moe_gather_weights_in_shard_map=true   # 专家梯度 reduce-scatter：−8.6 GiB，但 +10% 步时；与 moe_fsdp_on_experts 同开未测

@@ -1,0 +1,9 @@
+talos — TPU training performance tuning: records and tools
+Copyright 2026 Chris Yang
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+talos depends on, but does not include, PyYAML, pytest and ruff. The training
+code the records refer to is MaxText (and JAX), which is not part of this
+repository and keeps its own license; our changes are published in the
+yangwhale/maxtext branch qwen38-flash-next-ple.

@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "talos"
+version = "0.1.0.dev0"
+description = "TPU 训练性能调优的方法、工具与记录"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "the talos contributors" }]
+classifiers = [
+  "Private :: Do Not Upload",
+  "Programming Language :: Python :: 3 :: Only",
+  "Operating System :: POSIX :: Linux",
+]
+# 仓库不是 Python 包：tools/ 下是直接用 python 跑的脚本。这里只登记依赖分组与 lint / 测试配置。
+dependencies = []
+
+[project.optional-dependencies]
+analysis = ["tensorflow-cpu", "numpy>=1.24"]   # tools/analysis/step_breakdown.py、perf_detail.py 读 xplane 要 xplane_pb2 / hlo_pb2
+data = ["numpy>=1.24", "pyarrow>=14", "pandas", "transformers", "pillow"]  # tools/data/vl_data_mix.py build；stats 另要 MaxText 源码（PYTHONPATH）；long32_build.py 的 lengths / docci-meta / build 另要 pandas、transformers、Pillow
+test = ["pytest>=7", "pyyaml>=6"]              # make test 跑的就是这一组
+lint = ["ruff==0.17.3"]                        # 版本与 janus 钉成一样
+dev = ["talos[test,lint]"]
+
+[project.urls]
+Repository = "https://github.com/yangwhale/talos"
+
+[tool.setuptools]
+packages = []
+
+# ---------------------------------------------------------------- pytest
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --import-mode=importlib"
+
+# ---------------------------------------------------------------- ruff
+# 规则集与 janus 相同（取舍见 janus 的 docs/dev/design/0001-repo-standards.md「lint 与格式」）。
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "W", "B", "I", "UP"]
+ignore = [
+  "E501",   # 长行多是带出处的注释，不硬拆
+  "E731",   # 局部 lambda 赋值
+  "E741",   # 推导式里的 l / O 这类短名
+  "B023",   # 循环里定义、当轮就调用的闭包
+  "B905",   # zip(strict=) 逐处判断后再开
+]
+
+[tool.ruff.lint.per-file-ignores]
+# 工具脚本直接 python 跑，有的要先改 sys.path 再 import 同目录模块
+"tools/**/*.py" = ["E402"]
+
+[tool.ruff.format]
+# 只对 Makefile 里 FMT_PATHS 列出的路径强制；从 janus 迁来的老脚本保留原来的对齐写法。
+line-ending = "lf"

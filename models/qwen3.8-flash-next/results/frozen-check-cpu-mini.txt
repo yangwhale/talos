@@ -1,0 +1,16 @@
+# CPU (4 fake devices) mini model, 6 steps, lr 1e-3, AdamW wd 0.1. "mt" = implementation as published; "mt-g41" = branch qwen38-flash-next-ple at 956c2008 (P1 on).
+# Fields: sum / abs-sum / position-weighted bit-pattern hash of each leaf, before the first step (init) and after the last (final).
+== mt
+QW38FROZEN init model/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(4064, 64) dtype=float32 sum=-76.94692993164062 abssum=25897.1796875 hash=3196947000
+QW38FROZEN init optimizer/opt_state/0/mu/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(4064, 64) dtype=float32 sum=0.0 abssum=0.0 hash=0
+QW38FROZEN init optimizer/opt_state/0/nu/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(4064, 64) dtype=float32 sum=0.0 abssum=0.0 hash=0
+QW38FROZEN init model/decoder/token_embedder/embedding/value shape=(1024, 256) dtype=float32 sum=37.462432861328125 abssum=13092.54296875 hash=1597741770
+QW38FROZEN final model/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(4064, 64) dtype=float32 sum=-76.92154693603516 abssum=25888.6328125 hash=2679149265
+QW38FROZEN final optimizer/opt_state/0/mu/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(4064, 64) dtype=float32 sum=0.0 abssum=0.0 hash=0
+QW38FROZEN final optimizer/opt_state/0/nu/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(4064, 64) dtype=float32 sum=0.0 abssum=0.0 hash=0
+QW38FROZEN final model/decoder/token_embedder/embedding/value shape=(1024, 256) dtype=float32 sum=37.507240295410156 abssum=13090.326171875 hash=2565084038
+== mt-g41
+QW38FROZEN init model/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(4064, 64) dtype=bfloat16 sum=-478.89154052734375 abssum=25854.439453125 hash=2449283551
+QW38FROZEN init model/decoder/token_embedder/embedding/value shape=(1024, 256) dtype=float32 sum=37.462432861328125 abssum=13092.54296875 hash=1597741770
+QW38FROZEN final model/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(4064, 64) dtype=bfloat16 sum=-478.89154052734375 abssum=25854.439453125 hash=2449283551
+QW38FROZEN final model/decoder/token_embedder/embedding/value shape=(1024, 256) dtype=float32 sum=36.81874465942383 abssum=13090.416015625 hash=3434211956

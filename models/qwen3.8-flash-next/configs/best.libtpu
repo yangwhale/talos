@@ -1,0 +1,2 @@
+# TensorCore 最高频率档（libtpu 的电源档开关，取最高档）。逐位。
+# 开关原名见 libtpu 文档中关于 DVFS / p-state 的说明；这里不写原名。

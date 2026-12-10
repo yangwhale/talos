@@ -1,0 +1,14 @@
+# On-card (v7x 2x4x4, 64 devices) fingerprints from job qw38-s32 (code 6933701d, P1 on), three cells s5b2 / s6b2 / s7b2 in order.
+# Fields: sum / abs-sum / position-weighted bit-pattern hash of each leaf, before the first step (init) and after step 19 (final).
+QW38FROZEN init model/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(320001536, 160) dtype=bfloat16 sum=-49108012.0 abssum=3227374080.0 hash=2477282730
+QW38FROZEN init model/decoder/token_embedder/embedding/value shape=(248320, 2560) dtype=float32 sum=445.1287536621094 abssum=10024394.0 hash=3279885113
+QW38FROZEN final model/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(320001536, 160) dtype=bfloat16 sum=-49108012.0 abssum=3227374080.0 hash=2477282730
+QW38FROZEN final model/decoder/token_embedder/embedding/value shape=(248320, 2560) dtype=float32 sum=444.6667785644531 abssum=10024108.0 hash=4176219209
+QW38FROZEN init model/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(320001536, 160) dtype=bfloat16 sum=-49108012.0 abssum=3227374080.0 hash=2477282730
+QW38FROZEN init model/decoder/token_embedder/embedding/value shape=(248320, 2560) dtype=float32 sum=445.1287536621094 abssum=10024394.0 hash=3279885113
+QW38FROZEN final model/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(320001536, 160) dtype=bfloat16 sum=-49108012.0 abssum=3227374080.0 hash=2477282730
+QW38FROZEN final model/decoder/token_embedder/embedding/value shape=(248320, 2560) dtype=float32 sum=444.9586486816406 abssum=10024108.0 hash=2219194712
+QW38FROZEN init model/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(320001536, 160) dtype=bfloat16 sum=-49108012.0 abssum=3227374080.0 hash=2477282730
+QW38FROZEN init model/decoder/token_embedder/embedding/value shape=(248320, 2560) dtype=float32 sum=445.1287536621094 abssum=10024394.0 hash=3279885113
+QW38FROZEN final model/decoder/ple/ple_embedding/ngram_embedding/embedding/value shape=(320001536, 160) dtype=bfloat16 sum=-49108012.0 abssum=3227374080.0 hash=2477282730
+QW38FROZEN final model/decoder/token_embedder/embedding/value shape=(248320, 2560) dtype=float32 sum=444.6108703613281 abssum=10024107.0 hash=3892088817

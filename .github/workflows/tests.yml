@@ -1,0 +1,23 @@
+# 每个 PR 和 main 上的提交都跑：lint（ruff + shell 语法）与单元测试（含断链、仓库卫生）。全部只要 CPU。
+# 本地等价命令：make check。org 停用 Actions 期间不会自动跑，提 PR 前自己在本地跑。
+name: tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]"
+      - run: make check
