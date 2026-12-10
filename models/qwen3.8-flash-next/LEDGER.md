@@ -65,5 +65,9 @@
 | A23 | L4a（L3 + 小 all-reduce 卸到 SparseCore）+ P20，64 片 4096 × 6 | `6df94118` | `qw38-k21b6tL4ad`（`qw38-k11b6tL3`） | 9.442 → 9.327 s | −1.2%；有效 MFU 10.53% | 改舍入；1.0e-3；复跑逐位（`qw38-k21P`） | 88.32 | 被 A25 取代 |
 | A24 | L3 单项，64 片 4096 × 4 | 作业环境 | `qw38-k10b4L3`（`qw38-k10b4`） | 7.336 → 7.028 s | −4.2% | 2.6e-4 | | 已上 |
 | B16 | 数据并行 all-reduce 优化开、异步 all-reduce 开 | 作业环境 | 离线 `k22b6L5a/b` | — | HLO 与 `k21b6tL4ad` 相同 | | | 不起作用 |
-| A25 | L4a + P18 + P20（64 片 4096 × 6） | `6df94118` `gdn_inverse_precision=high gdn_two_phase_batched_precision=default` | `qw38-k23b6`（`qw38-k11b6tL3`） | 9.442 → 9.201 s | −2.6%；有效 MFU 10.67% | 改舍入；4.5e-4 | 88.32 | **已上（新口径最好）** |
+| A25 | L4a + P18 + P20（64 片 4096 × 6） | `6df94118` `gdn_inverse_precision=high gdn_two_phase_batched_precision=default` | `qw38-k23b6`（`qw38-k11b6tL3`） | 9.442 → 9.201 s | −2.6%；有效 MFU 10.67% | 改舍入；4.5e-4 | 88.32 | 被 A27 取代 |
 | A26 | P18 单项（64 片 4096 × 6，L3） | `b94c51d9` | `qw38-k17b6tL3i`（`qw38-k11b6tL3`） | 9.442 → 9.310 s | −1.4% | 3.1e-4 | | 已上 |
+| A27 | GDN 走 Tokamax `gated_delta_net` 内核（P22） | `cfe984de` `gdn_kernel=tokamax_gdn` | `qw38-g1b6`（`qw38-k23b6`） | 9.201 → 7.642 s | **−16.9%**；有效 MFU 12.85% | 改舍入；3.7e-4；复跑逐位 | 88.45 | **已上（新口径最好）** |
+| A28 | gmm / tgmm 行块 256（P21） | `7ff08122` | `qw38-k24t256`（`qw38-k23b6`） | 9.201 → 9.032 s | −1.8% | 改求和顺序；6.0e-4 | 不变 | 已上（待与 P22 叠加复测） |
+| B17 | Gated Residual 融合核（P23） | `2806686a` `hc_kernel=pallas` | `qw38-h1b6`（`qw38-k23b6`）；叠在 P22 + P21 上 `qw38-m2b6` | 9.201 → 9.184 s；7.669 s | −0.2%；叠加后比只开 P22 慢 0.4% | 改舍入；1.8e-3 | 88.34 | 模块本身 913 → 638 ms，整步没省下来；在查 |
+

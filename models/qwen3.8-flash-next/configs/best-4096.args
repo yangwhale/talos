@@ -19,6 +19,7 @@ moe_lean_dispatch=true
 gdn_two_phase=true
 gdn_two_phase_batched_precision=default
 gdn_inverse_precision=high
+gdn_kernel=tokamax_gdn
 moe_lean_bf16_expert_out=true
 num_vocab_tiling=4
 mtp_vocab_tiling=true
