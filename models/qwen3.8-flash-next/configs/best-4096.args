@@ -1,5 +1,5 @@
 model_name=qwen3.8-flash-next
-per_device_batch_size=6
+per_device_batch_size=7
 max_target_length=4096
 steps=20
 dataset_type=grain
@@ -22,6 +22,8 @@ gdn_inverse_precision=high
 gdn_kernel=tokamax_gdn
 gdn_conv_impl=shift
 gdn_tokamax_mini_batch=24
+gdn_tokamax_chunk_size=128
+hc_kernel=pallas
 moe_lean_bf16_expert_out=true
 num_vocab_tiling=4
 mtp_vocab_tiling=true
