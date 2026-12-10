@@ -17,6 +17,7 @@ gdn_matmul_precision=high
 hc_fused=true
 moe_lean_dispatch=true
 gdn_two_phase=true
+gdn_two_phase_batched_precision=default
 moe_lean_bf16_expert_out=true
 num_vocab_tiling=4
 mtp_vocab_tiling=true
