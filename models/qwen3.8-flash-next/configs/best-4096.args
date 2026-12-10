@@ -29,3 +29,4 @@ num_vocab_tiling=4
 mtp_vocab_tiling=true
 moe_gmm_tile_m=256
 moe_tgmm_tile_m=256
+gdn_tokamax_chain_precision=high

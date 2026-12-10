@@ -515,5 +515,11 @@ L6 = L4a + 「关掉 all-reduce-scatter 融合」（去掉对齐用的 collectiv
 | `n5b6` | `n4b6` + L6 | 6.741 s（−0.3%） | 14.82% | 14.57% | |
 | `n5b7` | `n4b7` + L6 | **7.441 s（−0.6%）** | **15.67%** | **15.41%** | 复跑：`n5b7` 7.446 s、`n5b7r` 7.442 s，两次 20 步损失逐位相同；对 `n4b7` 损失差 1.8e-4 |
 | `s1b7` | `n5b7` + SparseCore all-gather 延迟估计倍数 1.0（L6 里是 0.32） | 7.440 s | 15.67% | 15.42% | 持平（前向专家 all-gather 的排布不变） |
+| `n6b7` | `n5b7` + Tokamax 递推链精度 `high` | 7.417 s（−0.3%） | 15.72% | 15.46% | 损失差 3.1e-4（对 `n5b7`）；复跑 `n6b7r` 7.421 s、逐位相同。**新口径最好** |
 
 `n5P`（`n5b7` + profile，一步 7400 ms，TPU 0）按块：GDN 1783 ms、路由专家 1223 ms（含等待）、gmm / tgmm 1008 ms、QSA 928 ms、Gated Residual 693 ms、集合通信等待合计 1367 ms。
+
+没成的（离线编译层面就否掉，未上卡）：
+- 前向专家权重 all-gather 提前（`f66de656`，`moe_pregather_at_layer_start`，层开头先收专家权重并用 optimization_barrier 绑在层输入上；CPU 逐位）：编出来调度器仍把 all-gather 放在使用前约 60 条指令处，等待只是挪位置；而且权重在分区器层面变成复制，专家梯度从 reduce-scatter 变成整份 all-reduce（`bf16[512,2560,1280]`），峰值 81.46 → 86.80 GiB。不采纳。
+- SparseCore all-gather 延迟估计倍数 1.0、并发 SparseCore 卸载开关：前向专家 all-gather 的位置一字不变（其中一格 HLO 与 `n5b6` 完全相同）。
+- 要真正提前，得在扫描里手动携带下一层已收集的权重（显存约 +5 GB），梯度侧配自定义反向保住 reduce-scatter，留作下一步。
